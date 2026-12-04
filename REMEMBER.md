@@ -114,3 +114,10 @@ Le adaugi în `src/data/stickers.json`. Instrucțiunile sunt chiar în fișier. 
 - În `src/components/Footer.astro`, deasupra rândului ©: insigna **BusinessLeague · Affiliate Marketing Partner** (→ https://businessleague.com/, logo oficial în `public/businessleague-logo.png`) și pictograma oficială **SAL ANPC** (→ https://reclamatiisal.anpc.ro/, `public/anpc-sal.png`, de pe https://www.anpc.ro/download/sal/SAL-PICTOGRAMA.png). Stilurile `.footer-badges`, `.bl-partner`, `.sal-anpc` sunt în `public/style.css` (versiunea din `Base.astro` urcată la `?v=4`, ca browserele să ia CSS-ul nou).
 - Linkurile text „ANPC · SAL” din rândul © rămân.
 - SOL nu se mai pune: platforma europeană a fost desființată (Ordinul ANPC 270/2026).
+
+## Mezoni — feed nou Google Merchant (04.12.2026)
+
+- Din 04.12.2026, feedul mezoni.ro din 2Performant e de tip XML Google Merchant: **`feed_02b5741e3.xml`** (~15.300 produse). Vechiul feed CSV **`feed_294c775ef.xml`** nu mai există în „My feeds” și e dezactivat de 2Performant pe 04.01.2027.
+- În feedul nou, `<category>` e mereu „Home & Garden”, iar `<subcategory>` e gol. Categoria reală e în `<other_data>`: „Home > Mobilier si saltele > Canapele si coltare”. `scripts/sync-feeds.cjs` ia categoria din `other_data` (fără „Home > ”) — e același text ca în vechiul feed, deci regulile MEZONI din `classify.cjs` au rămas neschimbate.
+- Verificat 04.12: aceleași `product_id` ca în feedul vechi (14.499 din produsele de pe site) și **aceeași categorie/subcategorie pentru toate cele 14.499** → paginile produselor nu se schimbă. 689 de produse noi, 112 excluse intenționat (îngrijire personală, genți, articole sport/vestimentare, ca înainte). Pe site: 15.108 produse Mezoni.
+- `FEEDS_IGNORATE` în `sync-feeds.cjs`: dacă `feed_294c775ef.xml` a rămas în `feeds/`, e ignorat (altfel produsele Mezoni ar apărea de două ori).

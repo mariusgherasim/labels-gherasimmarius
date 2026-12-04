@@ -67,7 +67,12 @@ const decode = (s) => String(s ?? '')
   .replace(/\s+/g, ' ').trim();
 const merchantShort = (name) => String(name).replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/^www\./, '');
 
-const files = fs.existsSync(FEEDS) ? fs.readdirSync(FEEDS).filter(f => f.toLowerCase().endsWith('.xml')) : [];
+// Feeduri înlocuite: dacă au rămas în feeds/, NU le citim (altfel produsele ar apărea de două ori).
+//   feed_294c775ef.xml — vechiul feed mezoni.ro (CSV), înlocuit din 04.12.2026 de feed_02b5741e3.xml (Google Merchant);
+//                        2Performant dezactivează feedul CSV pe 04.01.2027.
+const FEEDS_IGNORATE = ['feed_294c775ef.xml'];
+const files = fs.existsSync(FEEDS) ? fs.readdirSync(FEEDS).filter(f => f.toLowerCase().endsWith('.xml') && !FEEDS_IGNORATE.includes(f.toLowerCase())) : [];
+for (const f of FEEDS_IGNORATE) if (fs.existsSync(path.join(FEEDS, f))) console.log(`⚠️  ${f} e un feed înlocuit — îl ignor (îl poți șterge din feeds/).`);
 if (!files.length) { console.error('Nu am găsit niciun .xml în folderul feeds/'); process.exit(1); }
 
 const parser = new XMLParser({ ignoreAttributes: true, parseTagValue: false, trimValues: true, processEntities: false });
@@ -115,8 +120,15 @@ for (const f of files) {
     if (!title || !(price > 0) || !url || !image) return;
     if (seen.has(url)) return;
     seen.add(url);
-    const category = decode(it.category);
-    const subcategory = decode(it.subcategory);
+    let category = decode(it.category);
+    let subcategory = decode(it.subcategory);
+    // mezoni.ro, feedul Google Merchant (din 04.12.2026): <category> e mereu „Home & Garden”; categoria reală e în
+    // <other_data>: „Home > Mobilier si saltele > Canapele si coltare” → „Mobilier si saltele > Canapele si coltare”
+    // (același text ca în vechiul feed CSV, deci regulile MEZONI din classify.cjs rămân valabile).
+    if (merchant.startsWith('mezoni') && /^home\s*&\s*garden$/i.test(category)) {
+      category = decode(it.other_data).replace(/^Home\s*>\s*/i, '');
+      subcategory = '';
+    }
     const cls = classify(merchant, category, title, subcategory);
     if (cls === false) { st.excluded = (st.excluded || 0) + 1; return; } // exclus intenționat (ex: HAVIT de la Printing Mall)
     // prețuri greșite de la Printing Mall / HAVIT (vezi brokenPrice) → nu intră pe site
